@@ -45,7 +45,7 @@ sudo /opt/api-kerofis/.venv/bin/python /opt/api-kerofis/scripts/load_csv_into_db
 
 ## 3. Service systemd
 
-Créer le fichier `/etc/systemd/system/api-kerofis.service` :
+Créer le fichier `sudo nano /etc/systemd/system/api-kerofis.service` :
 
 ```ini
 [Unit]
@@ -94,7 +94,10 @@ server {
     # compression des réponses (la liste des communes est volumineuse)
     gzip_types application/json;
 
-    location /api-kerofis/ {
+    # CORS
+    add_header Access-Control-Allow-Origin "*" always;
+
+    location /kerofis/ {
         # pas de "/" après le port : le préfixe /api-kerofis/ est transmis tel quel
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host              $host;
@@ -126,8 +129,8 @@ L'application ne configure pas CORS : une page web hébergée sur un autre domai
 
 Ouvrir dans un navigateur :
 
-- `https://api.example.org/api-kerofis/infos/`
-- `https://api.example.org/api-kerofis/docs/`
+- `https://api.example.org/kerofis/infos/`
+- `https://api.example.org/kerofis/docs/`
 
 
 

@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 
 # the API is served under http://localhost/api-kerofis/
-API_PREFIX = "/api-kerofis"
+API_PREFIX = "/kerofis"
 
 DB_PATH = Path(__file__).resolve().parents[1] / "data" / "kerofis.db"
 
