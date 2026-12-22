@@ -24,7 +24,14 @@ requirements.txt      dépendances Python
 
 ## Installation
 
-Prérequis : Python 3.
+Prérequis : Python > 3.11
+
+Créer et activer un environnement virtuel
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
 
 ```bash
 pip install -r requirements.txt
