@@ -37,6 +37,10 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+
+Pour une mise en production réelle, lire [la documentation spécifique](production.md).
+
+
 ## Alimenter la base de données
 
 ```bash
