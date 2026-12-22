@@ -116,13 +116,6 @@ sudo ln -s /etc/nginx/sites-available/api-kerofis /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-### CORS (facultatif)
-
-L'application ne configure pas CORS : une page web hébergée sur un autre domaine ne peut pas appeler l'API. Pour l'autoriser, ajouter dans le bloc `location` :
-
-```nginx
-        add_header Access-Control-Allow-Origin "*" always;
-```
 
 
 ## Vérification
