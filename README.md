@@ -12,7 +12,14 @@ Le projet charge un export CSV de cette base dans une base SQLite, puis l'expose
 
 ```
 app/                  application FastAPI
-  main.py
+  main.py             crée l'application, monte les versions, lance le serveur
+  database.py         accès à la base, partagé par toutes les versions
+  v1/                 versions 1.0 et 1.1
+    __init__.py       liste des routeurs de chaque version
+    general.py        accueil, /infos/, /types/
+    municipalities.py /municipalities/ et /municipality/{insee}/
+    search.py         /search/
+  v2/                 version 2.0 (exemple), mêmes fichiers
 scripts/              scripts utilitaires
   load_csv_into_db.py chargement du CSV le plus récent dans la base SQLite
 data/
@@ -104,19 +111,38 @@ Chaque requête est affichée sur une ligne `[SQL]`, avec ses paramètres déjà
 KEROFIS_DEBUG_SQL=1 python -m uvicorn app.main:app --port 8000
 ```
 
-L'API répond sous `http://localhost/api-kerofis/`.
+L'API répond sous `http://localhost/kerofis/v1.0/`.
+
+L'URL contient la version de l'API sous la forme `majeur.mineur` : la version majeure change en cas de changement incompatible (champ supprimé ou renommé, type modifié), la version mineure pour un ajout compatible. Elle est indépendante de la version des données (`kerofis_version` dans `/infos/`).
+
+## Versions de l'API
+
+| Version | Contenu | Documentation |
+|---|---|---|
+| `1.0` | les routes décrites ci-dessous | `/kerofis/v1.0/docs/` |
+
+
+### Faire évoluer l'API
+
+La liste des versions en service est dans `app/main.py` (un appel à `mount_version()` par version). Chaque version a sa propre documentation.
+
+- **Nouvelle grande route** : créer un fichier avec son `router` dans le dossier de la version, puis l'ajouter à la liste dans `__init__.py`.
+- **Version mineure** : rester dans le même dossier. Les routes inchangées sont dans des routeurs communs, celles qui diffèrent dans un routeur par version (voir `app/v1/general.py`). Une route qui diverge doit sortir du routeur commun.
+- **Version majeure** : créer un nouveau dossier, en partant d'une copie du précédent, puis monter la version dans `app/main.py`. Une correction commune aux deux versions est alors à faire deux fois.
+
+Toutes les versions lisent la même base : un changement des tables ne doit pas casser les versions encore en service.
 
 ## Routes
 
-### `GET /api-kerofis/docs/`
+### `GET /kerofis/v1.0/docs/`
 
 Affiche la documentation de l'API (swagger).
 
-### `GET /api-kerofis/`
+### `GET /kerofis/v1.0/`
 
 Route d'accueil.
 
-### `GET /api-kerofis/infos/`
+### `GET /kerofis/v1.0/infos/`
 
 Informations générales : licence, attribution, puis toutes les lignes de la table `infos`. Chaque ligne de la table devient une clé de la réponse : on peut donc ajouter une information en ajoutant une ligne dans `data/sql/load_tables.sql`.
 
@@ -141,7 +167,7 @@ Toutes les valeurs sont des textes, y compris les compteurs : la colonne `value`
 }
 ```
 
-### `GET /api-kerofis/municipalities/`
+### `GET /kerofis/v1.0/municipalities/`
 
 Liste des communes : code INSEE, nom breton, nom français et nombre de toponymes.
 
@@ -152,7 +178,7 @@ Liste des communes : code INSEE, nom breton, nom français et nombre de toponyme
 ]
 ```
 
-### `GET /api-kerofis/municipality/{insee}/`
+### `GET /kerofis/v1.0/municipality/{insee}/`
 
 Fiche complète d'une commune (infos, statistiques et toponymes), à partir de son code INSEE. La réponse contient :
 
@@ -249,7 +275,7 @@ Renvoie une erreur 404 si le code ne correspond à aucun toponyme.
 
 La liste est abrégée dans cet exemple : la commune compte 498 toponymes.
 
-### `GET /api-kerofis/municipality/{insee}/infos/`
+### `GET /kerofis/v1.0/municipality/{insee}/infos/`
 
 Informations sur une commune : bloc `infos` de la route précédente. Renvoie une erreur 404 si le code INSEE est inconnu.
 
@@ -257,7 +283,7 @@ Informations sur une commune : bloc `infos` de la route précédente. Renvoie un
 {"insee": "29024", "name_br": "Karaez-Plougêr", "name_fr": "Carhaix-Plouguer", "nb_toponyms": 498}
 ```
 
-### `GET /api-kerofis/municipality/{insee}/statistics/`
+### `GET /kerofis/v1.0/municipality/{insee}/statistics/`
 
 Nombre de toponymes par type (`type_br`, `type_fr`, `count`) pour une commune : bloc `statistics` de la route précédente. Renvoie une erreur 404 si le code INSEE est inconnu.
 
@@ -320,7 +346,7 @@ Nombre de toponymes par type (`type_br`, `type_fr`, `count`) pour une commune : 
 ]
 ```
 
-### `GET /api-kerofis/municipality/{insee}/toponyms/`
+### `GET /kerofis/v1.0/municipality/{insee}/toponyms/`
 
 Tous les toponymes d'une commune, triés par `name_fr` : bloc `toponyms` de la route précédente. Renvoie une erreur 404 si le code INSEE est inconnu.
 
@@ -347,7 +373,7 @@ Tous les toponymes d'une commune, triés par `name_fr` : bloc `toponyms` de la r
 
 La liste est abrégée dans cet exemple : la commune compte 498 toponymes.
 
-### `GET /api-kerofis/search/municipalities/`
+### `GET /kerofis/v1.0/search/municipalities/`
 
 Recherche de communes. Au moins un critère est obligatoire. Plusieurs critères se combinent (ET).
 
@@ -362,8 +388,8 @@ Chaque critère de recherche doit avoir au moins 2 caractères (sinon erreur 422
 
 Exemples :
 
-- les communes dont le nom breton contient `plouha` : `/api-kerofis/search/municipalities/?name_br=plouha`
-- les communes du Finistère dont le nom français contient `plou`, triées par nom français : `/api-kerofis/search/municipalities/?insee=29&name_fr=plou&sort=name_fr`
+- les communes dont le nom breton contient `plouha` : `/kerofis/v1.0/search/municipalities/?name_br=plouha`
+- les communes du Finistère dont le nom français contient `plou`, triées par nom français : `/kerofis/v1.0/search/municipalities/?insee=29&name_fr=plou&sort=name_fr`
 
 La réponse contient `count` (nombre de communes trouvées) en premier, puis `municipalities` (la liste des communes) :
 
@@ -379,7 +405,7 @@ La réponse contient `count` (nombre de communes trouvées) en premier, puis `mu
 
 La casse n'est ignorée que pour les caractères ASCII : `plouger` ne trouve pas `Plougêr`.
 
-### `GET /api-kerofis/search/toponyms/`
+### `GET /kerofis/v1.0/search/toponyms/`
 
 Recherche de toponymes. Au moins un critère est obligatoire. Plusieurs critères se combinent (ET).
 
@@ -399,9 +425,9 @@ Le type est comparé sans tenir compte des accents ni de la casse : `keriadenn` 
 
 Exemples :
 
-- les lieux-dits de Carhaix-Plouguer : `/api-kerofis/search/toponyms/?insee=29024&type=keriadenn`
-- les toponymes dont le nom français contient `abattoir` : `/api-kerofis/search/toponyms/?name_fr=abattoir`
-- la deuxième page de 20 toponymes dont le nom breton contient `iliz` : `/api-kerofis/search/toponyms/?name_br=iliz&limit=20&offset=20`
+- les lieux-dits de Carhaix-Plouguer : `/kerofis/v1.0/search/toponyms/?insee=29024&type=keriadenn`
+- les toponymes dont le nom français contient `abattoir` : `/kerofis/v1.0/search/toponyms/?name_fr=abattoir`
+- la deuxième page de 20 toponymes dont le nom breton contient `iliz` : `/kerofis/v1.0/search/toponyms/?name_br=iliz&limit=20&offset=20`
 
 La réponse contient `count` en premier, puis `toponyms`. `count` est le nombre total de toponymes trouvés, quelle que soit la pagination : la liste `toponyms` peut en contenir moins (`limit`).
 

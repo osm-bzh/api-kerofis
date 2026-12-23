@@ -78,7 +78,7 @@ sudo systemctl enable --now api-kerofis
 Vérifier que l'application répond en local :
 
 ```bash
-curl http://127.0.0.1:8000/api-kerofis/infos/
+curl http://127.0.0.1:8000/kerofis/v1.0/infos/
 ```
 
 ## 4. nginx
@@ -98,7 +98,7 @@ server {
     add_header Access-Control-Allow-Origin "*" always;
 
     location /kerofis/ {
-        # pas de "/" après le port : le préfixe /api-kerofis/ est transmis tel quel
+        # pas de "/" après le port : le préfixe /kerofis/v1.0/ est transmis tel quel
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $remote_addr;
@@ -122,8 +122,8 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Ouvrir dans un navigateur :
 
-- `https://api.example.org/kerofis/infos/`
-- `https://api.example.org/kerofis/docs/`
+- `https://api.example.org/kerofis/v1.0/infos/`
+- `https://api.example.org/kerofis/v1.0/docs/`
 
 
 
